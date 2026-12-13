@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#991b1b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Notre Maison">
+  <title>Notre Maison — Tableau Familial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* =====================================================================
+       THÈMES SAISONNIERS & FÊTES (Optimisés pour fluidité sur Android 10 :
+       pas de flous coûteux, pas d'animations lourdes en continu)
+       ===================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --header-bg: #1e3a8a;
+      --header-text: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --border-card: #cbd5e1;
+    }
+
+    body[data-theme="noel"] {
+      --bg-page: #fef2f2;
+      --bg-card: #ffffff;
+      --bg-subtle: #fff1f2;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --header-bg: #991b1b;
+      --header-text: #ffffff;
+      --accent: #15803d;
+      --accent-soft: #dcfce7;
+      --border-card: #fecaca;
+    }
+
+    body[data-theme="nouvelan"] {
+      --bg-page: #1e1b4b;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef2ff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --header-bg: #312e81;
+      --header-text: #fde047;
+      --accent: #ca8a04;
+      --accent-soft: #fef9c3;
+      --border-card: #c7d2fe;
+    }
+
+    body[data-theme="paques"] {
+      --bg-page: #fdf4ff;
+      --bg-card: #ffffff;
+      --bg-subtle: #fae8ff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --header-bg: #a21caf;
+      --header-text: #ffffff;
+      --accent: #16a34a;
+      --accent-soft: #dcfce7;
+      --border-card: #f5d0fe;
+    }
+
+    body[data-theme="halloween"] {
+      --bg-page: #fff7ed;
+      --bg-card: #ffffff;
+      --bg-subtle: #ffedd5;
+      --text-main: #1c1917;
+      --text-muted: #57534e;
+      --header-bg: #9a3412;
+      --header-text: #ffffff;
+      --accent: #ea580c;
+      --accent-soft: #ffedd5;
+      --border-card: #fed7aa;
+    }
+
+    body[data-theme="printemps"] {
+      --bg-page: #f0fdf4;
+      --bg-card: #ffffff;
+      --bg-subtle: #dcfce7;
+      --text-main: #14532d;
+      --text-muted: #3f6212;
+      --header-bg: #15803d;
+      --header-text: #ffffff;
+      --accent: #db2777;
+      --accent-soft: #fce7f3;
+      --border-card: #bbf7d0;
+    }
+
+    body[data-theme="ete"] {
+      --bg-page: #fffbeb;
+      --bg-card: #ffffff;
+      --bg-subtle: #fef3c7;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --header-bg: #0284c7;
+      --header-text: #ffffff;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+      --border-card: #fde68a;
+    }
+
+    body[data-theme="automne"] {
+      --bg-page: #fefce8;
+      --bg-card: #ffffff;
+      --bg-subtle: #fef9c3;
+      --text-main: #292524;
+      --text-muted: #57534e;
+      --header-bg: #b45309;
+      --header-text: #ffffff;
+      --accent: #c2410c;
+      --accent-soft: #ffedd5;
+      --border-card: #fde047;
+    }
+
+    body[data-theme="hiver"] {
+      --bg-page: #f0f9ff;
+      --bg-card: #ffffff;
+      --bg-subtle: #e0f2fe;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --header-bg: #0369a1;
+      --header-text: #ffffff;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --border-card: #bae6fd;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .theme-header {
+      background-color: var(--header-bg);
+      color: var(--header-text);
+    }
+
+    .theme-bg-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-card);
+    }
+
+    .theme-bg-subtle {
+      background-color: var(--bg-subtle);
+    }
+
+    .theme-text-muted {
+      color: var(--text-muted);
+    }
+
+    .theme-accent-text {
+      color: var(--accent);
+    }
+
+    .theme-btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .tab-btn {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 2px solid var(--border-card);
+      transition: transform 0.08s ease;
+    }
+
+    .tab-btn:active,
+    .task-card:active {
+      transform: scale(0.98);
+    }
+
+    .tab-btn.active {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .task-done {
+      background-color: #dcfce7;
+      border-color: #22c55e;
+      color: #14532d;
+    }
+  </style>
+</head>
+<body data-theme="noel" class="min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- BANDEAU SUPÉRIEUR : Date, Heure, Saison, Synchro & Thème  -->
+  <!-- ========================================================= -->
+  <header class="theme-header shadow-md px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div id="season-deco-left" class="text-3xl sm:text-4xl" aria-hidden="true">🎄</div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight">Notre Maison</h1>
+          <span id="season-label" class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-white/20">Noël</span>
+          <button onclick="openSupabaseModal()" id="sync-status-btn" type="button"
+            title="Configurer ou vérifier la synchronisation Supabase"
+            class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-black/25 hover:bg-black/35 flex items-center gap-1.5 cursor-pointer">
+            <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block"></span>
+            <span id="sync-status-text">Local seul</span>
+          </button>
+        </div>
+        <p id="live-date" class="text-xs sm:text-sm opacity-90 font-medium capitalize">Dimanche 13 décembre 2026</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="text-right">
+        <div id="live-clock" class="text-2xl sm:text-3xl font-black leading-none tracking-tight">20:34</div>
+        <label for="theme-select" class="sr-only">Ambiance saisonnière</label>
+        <select id="theme-select" onchange="handleThemeChange(this.value)"
+          class="mt-1 text-xs font-bold bg-black/25 text-white rounded-lg px-2 py-1 border border-white/20 focus:outline-none">
+          <option value="auto" class="text-slate-900">Ambiance : Auto</option>
+          <option value="noel" class="text-slate-900">🎄 Noël</option>
+          <option value="nouvelan" class="text-slate-900">🎆 Nouvel An</option>
+          <option value="paques" class="text-slate-900">🐰 Pâques</option>
+          <option value="halloween" class="text-slate-900">🎃 Halloween</option>
+          <option value="printemps" class="text-slate-900">🌸 Printemps</option>
+          <option value="ete" class="text-slate-900">☀️ Été</option>
+          <option value="automne" class="text-slate-900">🍂 Automne</option>
+          <option value="hiver" class="text-slate-900">❄️ Hiver</option>
+        </select>
+      </div>
+      <div id="season-deco-right" class="text-3xl sm:text-4xl hidden sm:block" aria-hidden="true">🎅</div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- BARRE DE NAVIGATION TACTILE (4 ONGLETS GÉANTS)            -->
+  <!-- ========================================================= -->
+  <nav class="px-4 pt-3 pb-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-6xl w-full mx-auto">
+    <button type="button" data-tab="famille" onclick="switchTab('famille')"
+      class="tab-btn active rounded-2xl py-3 px-3 font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+      <span class="text-xl">🏡</span> <span>Famille</span>
+    </button>
+    <button type="button" data-tab="chloe" onclick="switchTab('chloe')"
+      class="tab-btn rounded-2xl py-3 px-3 font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+      <span class="text-xl">👧</span> <span>Chloé</span>
+    </button>
+    <button type="button" data-tab="lise" onclick="switchTab('lise')"
+      class="tab-btn rounded-2xl py-3 px-3 font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+      <span class="text-xl">🧒</span> <span>Lise</span>
+    </button>
+    <button type="button" data-tab="calendrier" onclick="switchTab('calendrier')"
+      class="tab-btn rounded-2xl py-3 px-3 font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+      <span class="text-xl">📅</span> <span>Calendrier &amp; Parents</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- CONTENU PRINCIPAL                                         -->
+  <!-- ========================================================= -->
+  <main class="flex-1 px-4 py-3 max-w-6xl w-full mx-auto flex flex-col gap-4">
+
+    <!-- BANDEAU DES 3 COMPTES À REBOURS PERMANENTS -->
+    <section aria-label="Comptes à rebours" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="theme-bg-card border-2 rounded-3xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-black uppercase tracking-wider theme-text-muted">🎂 Prochain Anniversaire</div>
+          <div id="cd-next-bday-name" class="font-black text-base sm:text-lg mt-0.5">👨 Clément (40 ans)</div>
+          <div id="cd-next-bday-date" class="text-xs font-bold theme-text-muted">Le 23 décembre</div>
+        </div>
+        <div id="cd-next-bday-days" class="px-3.5 py-2 rounded-2xl theme-bg-subtle font-black text-lg sm:text-xl theme-accent-text shrink-0">
+          J-10
+        </div>
+      </div>
+
+      <div class="theme-bg-card border-2 rounded-3xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-black uppercase tracking-wider theme-text-muted">🎒 Vacances Zone B</div>
+          <div id="cd-holiday-name" class="font-black text-base sm:text-lg mt-0.5">🎄 Vacances de Noël</div>
+          <div id="cd-holiday-date" class="text-xs font-bold theme-text-muted">Départ le 19 décembre</div>
+        </div>
+        <div id="cd-holiday-days" class="px-3.5 py-2 rounded-2xl theme-bg-subtle font-black text-lg sm:text-xl theme-accent-text shrink-0">
+          J-6
+        </div>
+      </div>
+
+      <div class="theme-bg-card border-2 rounded-3xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-black uppercase tracking-wider theme-text-muted">⭐ Prochain Événement</div>
+          <div id="cd-event-name" class="font-black text-base sm:text-lg mt-0.5">🎄 Spectacle de Noël école</div>
+          <div id="cd-event-date" class="text-xs font-bold theme-text-muted">Le 18 décembre</div>
+        </div>
+        <div id="cd-event-days" class="px-3.5 py-2 rounded-2xl theme-bg-subtle font-black text-lg sm:text-xl theme-accent-text shrink-0">
+          J-5
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- VUE 1 : TABLEAU DE BORD FAMILLE                         -->
+    <!-- ======================================================= -->
+    <section id="view-famille" class="flex flex-col gap-4">
+      <!-- Récapitulatif rapide des enfants -->
+      <div class="theme-bg-card border-2 rounded-3xl p-4 shadow-sm">
+        <h2 class="text-lg sm:text-xl font-black mb-3 flex items-center gap-2">
+          <span>🏆</span> Les missions de Chloé et Lise
+        </h2>
+        <div id="children-summary-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Anniversaires de toute la famille & Prochaines vacances Zone B -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="theme-bg-card border-2 rounded-3xl p-4 shadow-sm">
+          <h2 class="text-lg sm:text-xl font-black mb-3 flex items-center gap-2">
+            <span>🎂</span> Les anniversaires de la famille
+          </h2>
+          <div id="family-birthdays-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="theme-bg-card border-2 rounded-3xl p-4 shadow-sm">
+          <h2 class="text-lg sm:text-xl font-black mb-3 flex items-center gap-2">
+            <span>🗓️</span> Prochaines vacances scolaires (Zone B)
+          </h2>
+          <div id="zone-b-list" class="flex flex-col gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- VUE 2 : PROFIL ENFANT (CHLOÉ OU LISE)                   -->
+    <!-- ======================================================= -->
+    <section id="view-enfant" class="hidden flex-col gap-4">
+      <!-- En-tête du profil enfant -->
+      <div class="theme-bg-card border-2 rounded-3xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="child-avatar" class="w-16 h-16 rounded-2xl theme-bg-subtle flex items-center justify-center text-4xl border border-black/10">
+            👧
+          </div>
+          <div>
+            <h2 id="child-name" class="text-2xl sm:text-3xl font-black">Chloé</h2>
+            <p id="child-progress-text" class="text-xs sm:text-sm font-extrabold theme-accent-text">0 / 8 missions faites aujourd'hui</p>
+            <p class="text-xs font-bold theme-text-muted mt-0.5">🎂 Anniversaire : <span id="child-bday-countdown"></span></p>
+          </div>
+        </div>
+
+        <!-- Compteur de points + boutons bonus/malus parents -->
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="adjustPoints(window.getActiveChildId(), -1)"
+            title="Retirer 1 point"
+            class="w-11 h-11 rounded-2xl bg-rose-100 border-2 border-rose-300 text-rose-900 font-black text-xl cursor-pointer">
+            -1
+          </button>
+          <div class="bg-amber-100 border-2 border-amber-400 text-amber-950 px-4 py-2 rounded-2xl text-center">
+            <div class="text-[11px] font-black uppercase">Mes Points</div>
+            <div class="text-2xl sm:text-3xl font-black">⭐ <span id="child-points">0</span></div>
+          </div>
+          <button type="button" onclick="adjustPoints(window.getActiveChildId(), 1)"
+            title="Ajouter 1 point bonus"
+            class="w-11 h-11 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-emerald-950 font-black text-xl cursor-pointer">
+            +1
+          </button>
+        </div>
+      </div>
+
+      <!-- Grille tactile des 8 tâches avec double pictogramme géant -->
+      <div id="tasks-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- VUE 3 : CALENDRIER & OUTILS PARENTS                     -->
+    <!-- ======================================================= -->
+    <section id="view-calendrier" class="hidden flex-col gap-4">
+      <div class="theme-bg-card border-2 rounded-3xl p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black flex items-center gap-2">
+              <span>📅</span> Dates importantes de la famille
+            </h2>
+            <p class="text-xs sm:text-sm font-semibold theme-text-muted">
+              La prochaine date s'affiche automatiquement dans le compte à rebours en haut de l'écran.
+            </p>
+          </div>
+          <button type="button" onclick="openEventModal()"
+            class="theme-btn-primary px-4 py-3 rounded-2xl font-black text-sm sm:text-base shadow-sm cursor-pointer">
+            + Ajouter une date
+          </button>
+        </div>
+
+        <div id="events-list" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <!-- Espace gestion parents (sans mot de passe) -->
+      <div class="theme-bg-card border-2 rounded-3xl p-4 shadow-sm">
+        <h2 class="text-lg sm:text-xl font-black mb-1 flex items-center gap-2">
+          <span>🛠️</span> Outils rapides (Clément &amp; Alexandra)
+        </h2>
+        <p class="text-xs sm:text-sm font-semibold theme-text-muted mb-3">
+          Les cases cochées se remettent automatiquement à zéro chaque matin à minuit.
+        </p>
+
+        <div id="parent-feedback" class="hidden mb-3 px-4 py-2.5 rounded-2xl bg-emerald-100 border border-emerald-400 text-emerald-950 font-extrabold text-sm"></div>
+
+        <div class="flex flex-wrap gap-3">
+          <button type="button" onclick="resetTodayTasksOnly()"
+            class="px-4 py-3 rounded-2xl bg-sky-100 border-2 border-sky-300 text-sky-950 font-black text-sm cursor-pointer">
+            🔄 Décocher les tâches du jour
+          </button>
+          <button type="button" onclick="resetAllPoints()"
+            class="px-4 py-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-sm cursor-pointer">
+            ⭐ Remettre les points à zéro
+          </button>
+          <button type="button" onclick="openSupabaseModal()"
+            class="px-4 py-3 rounded-2xl bg-slate-100 border-2 border-slate-300 text-slate-900 font-black text-sm cursor-pointer">
+            ☁️ Paramètres Supabase
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODALE CONFIGURATION SUPABASE (SYNCHRO TÉLÉPHONES/TABLETTE) -->
+  <!-- ========================================================= -->
+  <div id="supabase-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="theme-bg-card border-2 rounded-3xl max-w-lg w-full p-5 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-xl font-black flex items-center gap-2">
+          <span>☁️</span> Synchronisation Supabase
+        </h3>
+        <button onclick="closeSupabaseModal()" type="button" class="w-10 h-10 rounded-xl bg-slate-200 text-slate-800 font-black text-lg cursor-pointer">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm font-semibold theme-text-muted mb-3">
+        Renseignez l'URL et la clé publique (<code>anon</code>) de votre projet Supabase pour synchroniser la tablette et les téléphones en temps réel. Sans clé, l'application fonctionne en local sur l'appareil.
+      </p>
+
+      <form id="supabase-form" onsubmit="saveSupabaseConfig(event)" class="flex flex-col gap-3">
+        <div>
+          <label for="sb-url-input" class="block text-xs font-black uppercase mb-1">Project URL</label>
+          <input type="url" id="sb-url-input" placeholder="https://xxxxxxxxxxxx.supabase.co"
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-slate-900 font-semibold text-sm focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+          <label for="sb-key-input" class="block text-xs font-black uppercase mb-1">Anon / Publishable Key</label>
+          <input type="text" id="sb-key-input" placeholder="eyJhbGciOi... ou sb_publishable_..."
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-slate-900 font-semibold text-sm focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div id="sb-feedback" class="hidden text-xs font-extrabold px-3 py-2 rounded-xl bg-slate-100 text-slate-800"></div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="clearSupabaseConfig()" class="px-3.5 py-2.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm cursor-pointer">
+            Mode local seul
+          </button>
+          <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl theme-btn-primary font-black text-sm cursor-pointer">
+            Enregistrer &amp; Synchroniser
+          </button>
+        </div>
+      </form>
+
+      <details class="mt-4 theme-bg-subtle rounded-2xl p-3 text-xs">
+        <summary class="font-black cursor-pointer">Script SQL à exécuter dans Supabase (SQL Editor)</summary>
+        <pre class="mt-2 p-2.5 rounded-xl bg-slate-900 text-slate-100 overflow-x-auto text-[11px] leading-relaxed">create table if not exists public.family_state (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.family_state (id, data)
+values ('main', '{}'::jsonb)
+on conflict (id) do nothing;
+
+alter table public.family_state enable row level security;
+
+create policy "Allow public read/write on family_state"
+on public.family_state
+for all
+using (true)
+with check (true);
+
+alter publication supabase_realtime add table public.family_state;</pre>
+      </details>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE AJOUT / MODIFICATION D'ÉVÉNEMENT CALENDRIER        -->
+  <!-- ========================================================= -->
+  <div id="event-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="theme-bg-card border-2 rounded-3xl max-w-md w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="modal-title" class="text-xl font-black">Ajouter une date importante</h3>
+        <button type="button" onclick="closeEventModal()" class="w-10 h-10 rounded-xl bg-slate-200 text-slate-800 font-black text-lg cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="saveEvent(event)" class="flex flex-col gap-3">
+        <input type="hidden" id="event-id">
+
+        <div>
+          <label for="event-title" class="block text-xs font-black uppercase mb-1">Nom de l'événement</label>
+          <input type="text" id="event-title" required placeholder="Ex : Spectacle de danse, Voyage, Dentiste..."
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-slate-900 font-bold text-base focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+          <label for="event-date" class="block text-xs font-black uppercase mb-1">Date</label>
+          <input type="date" id="event-date" required
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-slate-900 font-bold text-base focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+          <label class="block text-xs font-black uppercase mb-1">Pictogramme</label>
+          <input type="hidden" id="event-icon" value="🎉">
+          <div class="grid grid-cols-6 gap-2">
+            <button type="button" onclick="selectEventIcon('🎉')" class="p-2 rounded-xl border-2 border-slate-200 text-2xl bg-white cursor-pointer">🎉</button>
+            <button type="button" onclick="selectEventIcon('🏖️')" class="p-2 rounded-xl border-2 border-slate-200 text-2xl bg-white cursor-pointer">🏖️</button>
+            <button type="button" onclick="selectEventIcon('🎄')" class="p-2 rounded-xl border-2 border-slate-200 text-2xl bg-white cursor-pointer">🎄</button>
+            <button type="button" onclick="selectEventIcon('🏊‍♀️')" class="p-2 rounded-xl border-2 border-slate-200 text-2xl bg-white cursor-pointer">🏊‍♀️</button>
+            <button type="button" onclick="selectEventIcon('🍽️')" class="p-2 rounded-xl border-2 border-slate-200 text-2xl bg-white cursor-pointer">🍽️</button>
+            <button type="button" onclick="selectEventIcon('🩺')" class="p-2 rounded-xl border-2 border-slate-200 text-2xl bg-white cursor-pointer">🩺</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeEventModal()" class="flex-1 py-3 rounded-xl border-2 font-black text-sm cursor-pointer">
+            Annuler
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-xl theme-btn-primary font-black text-sm cursor-pointer">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIQUE APPLICATIVE (SUPABASE TEMPS RÉEL + FALLBACK LOCAL) -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // 0. CONFIGURATION SUPABASE OPTIONNELLE (peut aussi être saisie via la modale)
+      const SUPABASE_CONFIG = {
+        url: '',
+        anonKey: ''
+      };
+      const SUPABASE_CFG_STORAGE_KEY = 'notre_maison_supabase_cfg_v1';
+      const SUPABASE_ROW_ID = 'main';
+
+      // 1. DONNÉES FIXES DE LA FAMILLE
+      const FAMILY_MEMBERS = [
+        { id: 'clement', name: 'Clément', role: 'Papa', birthDate: '1986-12-23', icon: '👨', color: 'blue' },
+        { id: 'alexandra', name: 'Alexandra', role: 'Maman', birthDate: '1987-03-13', icon: '👩', color: 'emerald' },
+        { id: 'chloe', name: 'Chloé', role: 'Enfant', birthDate: '2018-08-04', icon: '👧', color: 'violet' },
+        { id: 'lise', name: 'Lise', role: 'Enfant', birthDate: '2021-09-11', icon: '🧒', color: 'amber' }
+      ];
+
+      // 2. LISTE DES TÂCHES QUOTIDIENNES
+      const TASKS = [
+        { id: 'dents_matin', label: 'Brossage de dents (Matin)', icon1: '☀️', icon2: '🦷', points: 0 },
+        { id: 'dents_soir', label: 'Brossage de dents (Soir)', icon1: '🌙', icon2: '🦷', points: 0 },
+        { id: 'linge_sale', label: 'Vêtements dans le linge sale', icon1: '👕', icon2: '🧺', points: 1 },
+        { id: 'mettre_table', label: 'Mettre la table', icon1: '🍽️', icon2: '🍴', points: 1 },
+        { id: 'debarrasser_table', label: 'Débarrasser la table', icon1: '🧽', icon2: '🍽️', points: 1 },
+        { id: 'devoirs', label: 'Faire les devoirs', icon1: '📚', icon2: '✏️', points: 0 },
+        { id: 'sac_sport', label: 'Sac de sport fait', icon1: '🎒', icon2: '👟', points: 1 },
+        { id: 'chambre', label: 'Chambre rangée', icon1: '🧸', icon2: '🛏️', points: 1 }
+      ];
+
+      // 3. VACANCES SCOLAIRES ZONE B (Dates officielles de début des vacances)
+      const ZONE_B_HOLIDAYS = [
+        { name: 'Vacances de Noël', date: '2026-12-19', icon: '🎄' },
+        { name: "Vacances d'Hiver", date: '2027-02-20', icon: '⛷️' },
+        { name: 'Vacances de Printemps', date: '2027-04-17', icon: '🌸' },
+        { name: "Vacances d'Été", date: '2027-07-03', icon: '🏖️' },
+        { name: 'Vacances de la Toussaint', date: '2027-10-16', icon: '🍂' },
+        { name: 'Vacances de Noël', date: '2027-12-18', icon: '🎄' }
+      ];
+
+      // 4. COUCHE DE STOCKAGE MODULAIRE (localStorage + Synchronisation Supabase Realtime)
+      const STORAGE_KEY = 'notre_maison_dashboard_v1';
+      let supabaseClient = null;
+      let realtimeChannel = null;
+      let isApplyingRemoteState = false;
+      let syncPushTimer = null;
+
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getDefaultState() {
+        return {
+          lastResetDate: getTodayISO(),
+          themeOverride: 'auto',
+          children: {
+            chloe: { points: 0, completedToday: {} },
+            lise: { points: 0, completedToday: {} }
+          },
+          events: [
+            { id: 'ev-1', title: 'Spectacle de Noël école', date: '2026-12-18', icon: '🎄' },
+            { id: 'ev-2', title: 'Repas de famille', date: '2026-12-25', icon: '🍽️' },
+            { id: 'ev-3', title: 'Gala de natation Chloé', date: '2027-01-24', icon: '🏊‍♀️' }
+          ]
+        };
+      }
+
+      function normalizeState(rawState) {
+        const base = getDefaultState();
+        if (!rawState || typeof rawState !== 'object') return base;
+
+        const merged = {
+          ...base,
+          ...rawState,
+          children: {
+            chloe: {
+              points: Number(rawState.children?.chloe?.points) || 0,
+              completedToday: { ...(rawState.children?.chloe?.completedToday || {}) }
+            },
+            lise: {
+              points: Number(rawState.children?.lise?.points) || 0,
+              completedToday: { ...(rawState.children?.lise?.completedToday || {}) }
+            }
+          },
+          events: Array.isArray(rawState.events) ? rawState.events : base.events
+        };
+
+        const today = getTodayISO();
+        if (merged.lastResetDate !== today) {
+          merged.lastResetDate = today;
+          merged.children.chloe.completedToday = {};
+          merged.children.lise.completedToday = {};
+        }
+
+        return merged;
+      }
+
+      function loadSupabaseConfig() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(SUPABASE_CFG_STORAGE_KEY) || 'null');
+          return {
+            url: (saved?.url || SUPABASE_CONFIG.url || '').trim(),
+            anonKey: (saved?.anonKey || SUPABASE_CONFIG.anonKey || '').trim()
+          };
+        } catch (e) {
+          return {
+            url: (SUPABASE_CONFIG.url || '').trim(),
+            anonKey: (SUPABASE_CONFIG.anonKey || '').trim()
+          };
+        }
+      }
+
+      function persistSupabaseConfig(cfg) {
+        try {
+          localStorage.setItem(SUPABASE_CFG_STORAGE_KEY, JSON.stringify({
+            url: (cfg.url || '').trim(),
+            anonKey: (cfg.anonKey || '').trim()
+          }));
+        } catch (e) {
+          console.error('Erreur sauvegarde config Supabase:', e);
+        }
+      }
+
+      function setSyncBadge(status, label) {
+        const dot = document.getElementById('sync-status-dot');
+        const text = document.getElementById('sync-status-text');
+        if (!dot || !text) return;
+
+        text.textContent = label;
+        dot.classList.remove('bg-amber-300', 'bg-emerald-400', 'bg-rose-400', 'bg-sky-300');
+
+        if (status === 'connected') {
+          dot.classList.add('bg-emerald-400');
+        } else if (status === 'syncing') {
+          dot.classList.add('bg-sky-300');
+        } else if (status === 'error') {
+          dot.classList.add('bg-rose-400');
+        } else {
+          dot.classList.add('bg-amber-300');
+        }
+      }
+
+      function loadState() {
+        const defaultState = getDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState;
+          return normalizeState(JSON.parse(raw));
+        } catch (e) {
+          console.error('Erreur lecture stockage local:', e);
+          return defaultState;
+        }
+      }
+
+      let appState = loadState();
+      let activeChildId = 'chloe';
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {
+          console.error('Erreur sauvegarde locale:', e);
+        }
+
+        if (!isApplyingRemoteState && supabaseClient) {
+          scheduleSupabasePush();
+        }
+      }
+
+      function scheduleSupabasePush() {
+        if (syncPushTimer) clearTimeout(syncPushTimer);
+        setSyncBadge('syncing', 'Synchro...');
+        syncPushTimer = setTimeout(async () => {
+          if (!supabaseClient) return;
+          try {
+            const { error } = await supabaseClient
+              .from('family_state')
+              .upsert(
+                {
+                  id: SUPABASE_ROW_ID,
+                  data: appState,
+                  updated_at: new Date().toISOString()
+                },
+                { onConflict: 'id' }
+              );
+
+            if (error) throw error;
+            setSyncBadge('connected', 'Synchro active');
+          } catch (err) {
+            console.error('Erreur envoi Supabase:', err);
+            setSyncBadge('error', 'Erreur synchro');
+          }
+        }, 250);
+      }
+
+      async function initSupabaseSync() {
+        const cfg = loadSupabaseConfig();
+
+        if (realtimeChannel && supabaseClient) {
+          try {
+            await supabaseClient.removeChannel(realtimeChannel);
+          } catch (e) {
+            console.warn('Nettoyage canal realtime:', e);
+          }
+          realtimeChannel = null;
+        }
+
+        if (!cfg.url || !cfg.anonKey || !window.supabase || typeof window.supabase.createClient !== 'function') {
+          supabaseClient = null;
+          setSyncBadge('local', 'Local seul');
+          return;
+        }
+
+        try {
+          supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+            realtime: { params: { eventsPerSecond: 10 } }
+          });
+          setSyncBadge('syncing', 'Connexion...');
+
+          const { data: row, error } = await supabaseClient
+            .from('family_state')
+            .select('data')
+            .eq('id', SUPABASE_ROW_ID)
+            .maybeSingle();
+
+          if (error) throw error;
+
+          if (row && row.data && Object.keys(row.data).length > 0) {
+            isApplyingRemoteState = true;
+            appState = normalizeState(row.data);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            isApplyingRemoteState = false;
+            renderAll();
+          } else {
+            await supabaseClient
+              .from('family_state')
+              .upsert({ id: SUPABASE_ROW_ID, data: appState, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+          }
+
+          realtimeChannel = supabaseClient
+            .channel('family-state-realtime')
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'family_state', filter: `id=eq.${SUPABASE_ROW_ID}` },
+              (payload) => {
+                const incoming = payload?.new?.data;
+                if (!incoming || Object.keys(incoming).length === 0) return;
+                isApplyingRemoteState = true;
+                appState = normalizeState(incoming);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                isApplyingRemoteState = false;
+                renderAll();
+                setSyncBadge('connected', 'Synchro active');
+              }
+            )
+            .subscribe((status) => {
+              if (status === 'SUBSCRIBED') {
+                setSyncBadge('connected', 'Synchro active');
+              } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                setSyncBadge('error', 'Reconnexion...');
+              }
+            });
+        } catch (err) {
+          console.error('Erreur initialisation Supabase:', err);
+          setSyncBadge('error', 'Erreur Supabase');
+        }
+      }
+
+      // 5. CALCULS DE DATES, ANNIVERSAIRES & SAISONS
+      function daysUntil(targetDateObj) {
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const targetMidnight = new Date(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate());
+        const diffMs = targetMidnight - todayMidnight;
+        return Math.round(diffMs / (1000 * 60 * 60 * 24));
+      }
+
+      function parseISODateLocal(isoStr) {
+        const [y, m, d] = isoStr.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function formatShortDateFR(dateObj) {
+        return dateObj.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+      }
+
+      function getNextBirthdayInfo(member) {
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const [birthYear, birthMonth, birthDay] = member.birthDate.split('-').map(Number);
+
+        let nextBday = new Date(now.getFullYear(), birthMonth - 1, birthDay);
+        if (nextBday < todayMidnight) {
+          nextBday = new Date(now.getFullYear() + 1, birthMonth - 1, birthDay);
+        }
+
+        const days = daysUntil(nextBday);
+        const turningAge = nextBday.getFullYear() - birthYear;
+        return {
+          member,
+          days,
+          turningAge,
+          dateLabel: formatShortDateFR(nextBday)
+        };
+      }
+
+      function getNextHolidayZoneB() {
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+        for (const h of ZONE_B_HOLIDAYS) {
+          const d = parseISODateLocal(h.date);
+          if (d >= todayMidnight) {
+            return { ...h, days: daysUntil(d), dateLabel: formatShortDateFR(d) };
+          }
+        }
+        return { name: 'Vacances Zone B', date: '2027-12-18', icon: '🎒', days: 365, dateLabel: 'Bientôt' };
+      }
+
+      function getNextCustomEvent() {
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const upcoming = appState.events
+          .map(ev => ({ ...ev, dateObj: parseISODateLocal(ev.date) }))
+          .filter(ev => ev.dateObj >= todayMidnight)
+          .sort((a, b) => a.dateObj - b.dateObj);
+
+        if (upcoming.length === 0) return null;
+        const first = upcoming[0];
+        return {
+          ...first,
+          days: daysUntil(first.dateObj),
+          dateLabel: formatShortDateFR(first.dateObj)
+        };
+      }
+
+      function detectTheme(overrideValue) {
+        if (overrideValue && overrideValue !== 'auto') {
+          return overrideValue;
+        }
+        const now = new Date();
+        const m = now.getMonth() + 1;
+        const d = now.getDate();
+
+        if ((m === 12 && d >= 27) || (m === 1 && d <= 7)) return 'nouvelan';
+        if (m === 12 && d >= 1 && d <= 26) return 'noel';
+        if (m === 10 && d >= 24) return 'halloween';
+        if ((m === 3 && d >= 25) || (m === 4 && d <= 22)) return 'paques';
+
+        if ((m === 3 && d >= 20) || m === 4 || m === 5 || (m === 6 && d < 21)) return 'printemps';
+        if ((m === 6 && d >= 21) || m === 7 || m === 8 || (m === 9 && d < 22)) return 'ete';
+        if ((m === 9 && d >= 22) || m === 10 || m === 11 || (m === 12 && d < 21)) return 'automne';
+        return 'hiver';
+      }
+
+      const THEME_META = {
+        auto: { label: 'Auto', left: '✨', right: '🏡' },
+        noel: { label: 'Noël', left: '🎄', right: '🎅' },
+        nouvelan: { label: 'Nouvel An', left: '🎆', right: '🥂' },
+        paques: { label: 'Pâques', left: '🐰', right: '🥚' },
+        halloween: { label: 'Halloween', left: '🎃', right: '🦇' },
+        printemps: { label: 'Printemps', left: '🌸', right: '🦋' },
+        ete: { label: 'Été', left: '☀️', right: '🍦' },
+        automne: { label: 'Automne', left: '🍂', right: '🦔' },
+        hiver: { label: 'Hiver', left: '❄️', right: '⛄' }
+      };
+
+      function applyTheme() {
+        const select = document.getElementById('theme-select');
+        if (select) select.value = appState.themeOverride || 'auto';
+
+        const activeTheme = detectTheme(appState.themeOverride);
+        document.body.setAttribute('data-theme', activeTheme);
+
+        const meta = THEME_META[activeTheme] || THEME_META.hiver;
+        const seasonLabel = document.getElementById('season-label');
+        const decoLeft = document.getElementById('season-deco-left');
+        const decoRight = document.getElementById('season-deco-right');
+        if (seasonLabel) seasonLabel.textContent = meta.label;
+        if (decoLeft) decoLeft.textContent = meta.left;
+        if (decoRight) decoRight.textContent = meta.right;
+      }
+
+      // 6. RENDU DE L'INTERFACE
+      function formatDaysBadge(days) {
+        if (days === 0) return "C'est aujourd'hui ! 🎉";
+        if (days === 1) return 'Demain !';
+        return `J-${days}`;
+      }
+
+      function setTextSafe(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+
+      function renderTopCountdowns() {
+        const bdays = FAMILY_MEMBERS.map(getNextBirthdayInfo).sort((a, b) => a.days - b.days);
+        const nextBday = bdays[0];
+        setTextSafe('cd-next-bday-name', `${nextBday.member.icon} ${nextBday.member.name} (${nextBday.turningAge} ans)`);
+        setTextSafe('cd-next-bday-days', formatDaysBadge(nextBday.days));
+        setTextSafe('cd-next-bday-date', `Le ${nextBday.dateLabel}`);
+
+        const nextHol = getNextHolidayZoneB();
+        setTextSafe('cd-holiday-name', `${nextHol.icon} ${nextHol.name}`);
+        setTextSafe('cd-holiday-days', formatDaysBadge(nextHol.days));
+        setTextSafe('cd-holiday-date', `Départ le ${nextHol.dateLabel}`);
+
+        const nextEv = getNextCustomEvent();
+        if (nextEv) {
+          setTextSafe('cd-event-name', `${nextEv.icon} ${nextEv.title}`);
+          setTextSafe('cd-event-days', formatDaysBadge(nextEv.days));
+          setTextSafe('cd-event-date', `Le ${nextEv.dateLabel}`);
+        } else {
+          setTextSafe('cd-event-name', 'Aucune date prévue');
+          setTextSafe('cd-event-days', '—');
+          setTextSafe('cd-event-date', 'Ajoutez-en une dans Calendrier');
+        }
+      }
+
+      function renderFamilyView() {
+        const bdaysContainer = document.getElementById('family-birthdays-grid');
+        if (bdaysContainer) {
+          bdaysContainer.innerHTML = FAMILY_MEMBERS.map(m => {
+            const info = getNextBirthdayInfo(m);
+            return `
+              <div class="theme-bg-subtle rounded-2xl p-3 flex items-center justify-between gap-2 border border-black/5">
+                <div class="flex items-center gap-3">
+                  <span class="text-3xl">${m.icon}</span>
+                  <div>
+                    <div class="font-black text-base leading-tight">${m.name}</div>
+                    <div class="text-xs font-semibold theme-text-muted">${m.role} • ${info.dateLabel}</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-black theme-accent-text">${formatDaysBadge(info.days)}</div>
+                  <div class="text-[11px] font-bold theme-text-muted">${info.turningAge} ans</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const holContainer = document.getElementById('zone-b-list');
+        if (holContainer) {
+          const now = new Date();
+          const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const nextHolidays = ZONE_B_HOLIDAYS
+            .map(h => ({ ...h, dObj: parseISODateLocal(h.date) }))
+            .filter(h => h.dObj >= todayMidnight)
+            .slice(0, 4);
+
+          holContainer.innerHTML = nextHolidays.map(h => {
+            const dCount = daysUntil(h.dObj);
+            return `
+              <div class="theme-bg-subtle rounded-2xl p-3 flex items-center justify-between border border-black/5">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xl">${h.icon}</span>
+                  <div>
+                    <div class="font-extrabold text-sm sm:text-base">${h.name}</div>
+                    <div class="text-xs font-semibold theme-text-muted">${formatShortDateFR(h.dObj)}</div>
+                  </div>
+                </div>
+                <span class="font-black text-base theme-accent-text">${formatDaysBadge(dCount)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const summaryContainer = document.getElementById('children-summary-grid');
+        if (summaryContainer) {
+          const children = FAMILY_MEMBERS.filter(m => m.role === 'Enfant');
+          summaryContainer.innerHTML = children.map(child => {
+            const state = appState.children[child.id];
+            const doneCount = Object.values(state.completedToday).filter(Boolean).length;
+            const totalTasks = TASKS.length;
+            const pct = Math.round((doneCount / totalTasks) * 100);
+            const bday = getNextBirthdayInfo(child);
+
+            return `
+              <div class="theme-bg-subtle rounded-2xl p-4 border-2 border-black/10 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <span class="text-4xl">${child.icon}</span>
+                    <div>
+                      <h3 class="text-xl font-black">${child.name}</h3>
+                      <p class="text-xs font-bold theme-text-muted">Anniv. dans ${bday.days} j (${bday.turningAge} ans)</p>
+                    </div>
+                  </div>
+                  <div class="bg-amber-100 border-2 border-amber-400 text-amber-900 px-3.5 py-1.5 rounded-2xl font-black text-xl">
+                    ⭐ ${state.points} pts
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-extrabold mb-1">
+                    <span>Missions du jour</span>
+                    <span>${doneCount} / ${totalTasks}</span>
+                  </div>
+                  <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+
+                <button type="button" onclick="switchTab('${child.id}')"
+                  class="w-full py-3 rounded-xl theme-btn-primary font-extrabold text-sm sm:text-base cursor-pointer">
+                  Ouvrir les missions de ${child.name} ➜
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderChildView(childId) {
+        const member = FAMILY_MEMBERS.find(m => m.id === childId);
+        const childState = appState.children[childId];
+        if (!member || !childState) return;
+        const bdayInfo = getNextBirthdayInfo(member);
+
+        setTextSafe('child-avatar', member.icon);
+        setTextSafe('child-name', member.name);
+        setTextSafe('child-points', childState.points);
+        setTextSafe('child-bday-countdown', `${formatDaysBadge(bdayInfo.days)} (${bdayInfo.turningAge} ans le ${bdayInfo.dateLabel})`);
+
+        const doneCount = Object.values(childState.completedToday).filter(Boolean).length;
+        setTextSafe('child-progress-text', `${doneCount} / ${TASKS.length} missions faites aujourd'hui`);
+
+        const grid = document.getElementById('tasks-grid');
+        if (!grid) return;
+        grid.innerHTML = TASKS.map(task => {
+          const isDone = Boolean(childState.completedToday[task.id]);
+          const cardClass = isDone ? 'task-done' : 'theme-bg-subtle border-slate-300';
+          const badgeClass = task.points > 0
+            ? 'bg-amber-200 text-amber-950 border-amber-400'
+            : 'bg-sky-100 text-sky-900 border-sky-300';
+          const badgeText = task.points > 0 ? `+${task.points} ⭐` : 'Routine ✨';
+
+          return `
+            <button type="button" onclick="toggleTask('${childId}', '${task.id}')"
+              class="task-card ${cardClass} border-2 rounded-3xl p-4 flex items-center justify-between gap-3 text-left shadow-sm min-h-[104px] cursor-pointer">
+              <div class="flex items-center gap-3.5">
+                <div class="w-16 h-16 rounded-2xl bg-white shadow-inner flex flex-col items-center justify-center shrink-0 border border-black/10">
+                  <span class="text-2xl leading-none">${task.icon1}</span>
+                  <span class="text-2xl leading-none mt-0.5">${task.icon2}</span>
+                </div>
+                <div>
+                  <div class="font-black text-base sm:text-lg leading-snug">${task.label}</div>
+                  <span class="inline-block mt-1.5 text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${badgeClass}">
+                    ${badgeText}
+                  </span>
+                </div>
+              </div>
+
+              <div class="w-12 h-12 rounded-2xl border-2 flex items-center justify-center shrink-0 text-2xl font-black ${
+                isDone ? 'bg-emerald-500 border-emerald-600 text-white' : 'bg-white border-slate-300 text-transparent'
+              }">
+                ✓
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderEventsList() {
+        const container = document.getElementById('events-list');
+        if (!container) return;
+        if (appState.events.length === 0) {
+          container.innerHTML = `
+            <div class="theme-bg-subtle rounded-2xl p-6 text-center font-bold theme-text-muted">
+              Aucune date importante enregistrée. Cliquez sur « + Ajouter une date » pour commencer.
+            </div>
+          `;
+          return;
+        }
+
+        const sorted = [...appState.events].sort((a, b) => a.date.localeCompare(b.date));
+        container.innerHTML = sorted.map(ev => {
+          const dObj = parseISODateLocal(ev.date);
+          const diff = daysUntil(dObj);
+          const isPast = diff < 0;
+          const badge = isPast ? 'Passé' : formatDaysBadge(diff);
+
+          return `
+            <div class="theme-bg-subtle rounded-2xl p-3.5 border border-black/10 flex flex-wrap items-center justify-between gap-3 ${isPast ? 'opacity-60' : ''}">
+              <div class="flex items-center gap-3">
+                <span class="text-3xl">${ev.icon || '📅'}</span>
+                <div>
+                  <div class="font-black text-base sm:text-lg">${ev.title}</div>
+                  <div class="text-xs sm:text-sm font-semibold theme-text-muted">
+                    ${dObj.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1.5 rounded-xl font-black text-sm ${isPast ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-900 border border-amber-300'}">
+                  ${badge}
+                </span>
+                <button type="button" onclick="openEventModal('${ev.id}')" class="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold text-sm cursor-pointer" title="Modifier">
+                  ✏️
+                </button>
+                <button type="button" onclick="deleteEvent('${ev.id}')" class="p-2.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 font-bold text-sm cursor-pointer" title="Supprimer">
+                  🗑️
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderTopCountdowns();
+        renderFamilyView();
+        renderChildView(activeChildId);
+        renderEventsList();
+      }
+
+      // 7. INTERACTIONS UTILISATEUR
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.remove('active');
+          if (btn.dataset.tab === tabName) btn.classList.add('active');
+        });
+
+        const viewFamille = document.getElementById('view-famille');
+        const viewEnfant = document.getElementById('view-enfant');
+        const viewCalendrier = document.getElementById('view-calendrier');
+
+        if (viewFamille) {
+          viewFamille.classList.add('hidden');
+          viewFamille.classList.remove('flex');
+        }
+        if (viewEnfant) {
+          viewEnfant.classList.add('hidden');
+          viewEnfant.classList.remove('flex');
+        }
+        if (viewCalendrier) {
+          viewCalendrier.classList.add('hidden');
+          viewCalendrier.classList.remove('flex');
+        }
+
+        if (tabName === 'famille') {
+          if (viewFamille) {
+            viewFamille.classList.remove('hidden');
+            viewFamille.classList.add('flex');
+          }
+        } else if (tabName === 'chloe' || tabName === 'lise') {
+          activeChildId = tabName;
+          if (viewEnfant) {
+            viewEnfant.classList.remove('hidden');
+            viewEnfant.classList.add('flex');
+          }
+        } else if (tabName === 'calendrier') {
+          if (viewCalendrier) {
+            viewCalendrier.classList.remove('hidden');
+            viewCalendrier.classList.add('flex');
+          }
+        }
+        renderAll();
+      }
+
+      function toggleTask(childId, taskId) {
+        const task = TASKS.find(t => t.id === taskId);
+        const childState = appState.children[childId];
+        if (!task || !childState) return;
+
+        const wasDone = Boolean(childState.completedToday[taskId]);
+        if (wasDone) {
+          delete childState.completedToday[taskId];
+          if (task.points > 0) {
+            childState.points = Math.max(0, childState.points - task.points);
+          }
+        } else {
+          childState.completedToday[taskId] = true;
+          if (task.points > 0) {
+            childState.points += task.points;
+          }
+        }
+
+        saveState();
+        renderAll();
+      }
+
+      function adjustPoints(childId, delta) {
+        const childState = appState.children[childId];
+        if (!childState) return;
+        childState.points = Math.max(0, childState.points + delta);
+        saveState();
+        renderAll();
+      }
+
+      function handleThemeChange(val) {
+        appState.themeOverride = val;
+        saveState();
+        applyTheme();
+      }
+
+      function resetTodayTasksOnly() {
+        appState.lastResetDate = getTodayISO();
+        appState.children.chloe.completedToday = {};
+        appState.children.lise.completedToday = {};
+        saveState();
+        renderAll();
+        showParentFeedback('Les cases du jour de Chloé et Lise ont été remises à zéro.');
+      }
+
+      function resetAllPoints() {
+        appState.children.chloe.points = 0;
+        appState.children.lise.points = 0;
+        saveState();
+        renderAll();
+        showParentFeedback('Les compteurs de points de Chloé et Lise sont revenus à 0.');
+      }
+
+      function showParentFeedback(msg) {
+        const box = document.getElementById('parent-feedback');
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.remove('hidden');
+        setTimeout(() => box.classList.add('hidden'), 4000);
+      }
+
+      // Modale Supabase
+      function openSupabaseModal() {
+        const cfg = loadSupabaseConfig();
+        const urlEl = document.getElementById('sb-url-input');
+        const keyEl = document.getElementById('sb-key-input');
+        const fb = document.getElementById('sb-feedback');
+        const modal = document.getElementById('supabase-modal');
+
+        if (urlEl) urlEl.value = cfg.url;
+        if (keyEl) keyEl.value = cfg.anonKey;
+        if (fb) fb.classList.add('hidden');
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+      }
+
+      function closeSupabaseModal() {
+        const modal = document.getElementById('supabase-modal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      }
+
+      async function saveSupabaseConfig(e) {
+        e.preventDefault();
+        const urlEl = document.getElementById('sb-url-input');
+        const keyEl = document.getElementById('sb-key-input');
+        const fb = document.getElementById('sb-feedback');
+
+        const url = urlEl ? urlEl.value.trim() : '';
+        const anonKey = keyEl ? keyEl.value.trim() : '';
+
+        persistSupabaseConfig({ url, anonKey });
+        await initSupabaseSync();
+
+        if (fb) {
+          fb.textContent = supabaseClient
+            ? 'Configuration enregistrée et synchronisation activée.'
+            : 'Configuration effacée : mode local actif.';
+          fb.classList.remove('hidden');
+        }
+      }
+
+      async function clearSupabaseConfig() {
+        const urlEl = document.getElementById('sb-url-input');
+        const keyEl = document.getElementById('sb-key-input');
+        const fb = document.getElementById('sb-feedback');
+
+        if (urlEl) urlEl.value = '';
+        if (keyEl) keyEl.value = '';
+        persistSupabaseConfig({ url: '', anonKey: '' });
+        await initSupabaseSync();
+        if (fb) {
+          fb.textContent = 'Mode local seul activé (aucune donnée envoyée vers Supabase).';
+          fb.classList.remove('hidden');
+        }
+      }
+
+      // Modale Événements Parents
+      function openEventModal(eventId = null) {
+        const modal = document.getElementById('event-modal');
+        const titleEl = document.getElementById('modal-title');
+        const idInput = document.getElementById('event-id');
+        const nameInput = document.getElementById('event-title');
+        const dateInput = document.getElementById('event-date');
+        const iconInput = document.getElementById('event-icon');
+        if (!modal || !titleEl || !idInput || !nameInput || !dateInput || !iconInput) return;
+
+        if (eventId) {
+          const ev = appState.events.find(e => e.id === eventId);
+          if (!ev) return;
+          titleEl.textContent = 'Modifier la date importante';
+          idInput.value = ev.id;
+          nameInput.value = ev.title;
+          dateInput.value = ev.date;
+          iconInput.value = ev.icon || '📅';
+        } else {
+          titleEl.textContent = 'Ajouter une date importante';
+          idInput.value = '';
+          nameInput.value = '';
+          dateInput.value = getTodayISO();
+          iconInput.value = '🎉';
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEventModal() {
+        const modal = document.getElementById('event-modal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      }
+
+      function selectEventIcon(icon) {
+        const iconInput = document.getElementById('event-icon');
+        if (iconInput) iconInput.value = icon;
+      }
+
+      function saveEvent(e) {
+        e.preventDefault();
+        const id = document.getElementById('event-id')?.value || '';
+        const title = (document.getElementById('event-title')?.value || '').trim();
+        const date = document.getElementById('event-date')?.value || '';
+        const icon = document.getElementById('event-icon')?.value || '📅';
+
+        if (!title || !date) return;
+
+        if (id) {
+          const idx = appState.events.findIndex(ev => ev.id === id);
+          if (idx !== -1) {
+            appState.events[idx] = { id, title, date, icon };
+          }
+        } else {
+          appState.events.push({
+            id: 'ev-' + Date.now(),
+            title,
+            date,
+            icon
+          });
+        }
+
+        saveState();
+        closeEventModal();
+        renderAll();
+      }
+
+      function deleteEvent(eventId) {
+        appState.events = appState.events.filter(ev => ev.id !== eventId);
+        saveState();
+        renderAll();
+      }
+
+      // Horloge & détection automatique du passage à minuit
+      function updateClockAndDate() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        const dateStr = now.toLocaleDateString('fr-FR', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+
+        const clockEl = document.getElementById('live-clock');
+        const dateEl = document.getElementById('live-date');
+        if (clockEl) clockEl.textContent = timeStr;
+        if (dateEl) dateEl.textContent = dateStr;
+
+        const today = getTodayISO();
+        if (appState.lastResetDate !== today) {
+          appState.lastResetDate = today;
+          appState.children.chloe.completedToday = {};
+          appState.children.lise.completedToday = {};
+          saveState();
+          renderAll();
+        }
+      }
+
+      // Exposition des gestionnaires appelés depuis le HTML
+      window.getActiveChildId = function () { return activeChildId; };
+      window.switchTab = switchTab;
+      window.toggleTask = toggleTask;
+      window.adjustPoints = adjustPoints;
+      window.handleThemeChange = handleThemeChange;
+      window.resetTodayTasksOnly = resetTodayTasksOnly;
+      window.resetAllPoints = resetAllPoints;
+      window.openSupabaseModal = openSupabaseModal;
+      window.closeSupabaseModal = closeSupabaseModal;
+      window.saveSupabaseConfig = saveSupabaseConfig;
+      window.clearSupabaseConfig = clearSupabaseConfig;
+      window.openEventModal = openEventModal;
+      window.closeEventModal = closeEventModal;
+      window.selectEventIcon = selectEventIcon;
+      window.saveEvent = saveEvent;
+      window.deleteEvent = deleteEvent;
+
+      // Initialisation au démarrage
+      function bootstrapApp() {
+        updateClockAndDate();
+        switchTab('famille');
+        initSupabaseSync();
+        setInterval(updateClockAndDate, 15000);
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootstrapApp);
+      } else {
+        bootstrapApp();
+      }
+    })();
+  </script>
+</body>
+</html>
